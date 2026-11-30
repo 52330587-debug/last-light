@@ -1,30 +1,67 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
 import 'package:last_light/main.dart';
 
+Future<void> openApp(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(430, 1200);
+  tester.view.devicePixelRatio = 1;
+
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+
+  await tester.pumpWidget(const MyApp());
+}
+
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('Application displays initial dashboard',
+          (tester) async {
+        await openApp(tester);
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+        expect(find.text('LAST LIGHT'), findsOneWidget);
+        expect(find.text('100%'), findsOneWidget);
+        expect(find.text('1600 Wh'), findsOneWidget);
+        expect(find.text('0 W'), findsOneWidget);
+      });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+  testWidgets('Emergency mode activates essential appliances',
+          (tester) async {
+        await openApp(tester);
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
-  });
+        await tester.tap(
+          find.text('Activate Emergency Mode'),
+        );
+
+        await tester.pump();
+
+        expect(find.text('182 W'), findsOneWidget);
+        expect(
+          find.text('Emergency Mode Active'),
+          findsOneWidget,
+        );
+      });
+
+  testWidgets('Simulation starts, pauses and resets',
+          (tester) async {
+        await openApp(tester);
+
+        await tester.tap(find.text('Start'));
+        await tester.pump();
+
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(find.text('0h 10m / 8h'), findsOneWidget);
+
+        await tester.tap(find.text('Pause'));
+        await tester.pump();
+
+        await tester.pump(const Duration(seconds: 2));
+
+        expect(find.text('0h 10m / 8h'), findsOneWidget);
+
+        await tester.tap(find.text('Reset'));
+        await tester.pump();
+
+        expect(find.text('0h 0m / 8h'), findsOneWidget);
+        expect(find.text('100%'), findsOneWidget);
+      });
 }
