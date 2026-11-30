@@ -12,8 +12,9 @@ class _HomeScreenState extends State<HomeScreen> {
   final controller = LastLightController();
 
   final Color gold = const Color(0xFFFFC857);
-  final Color cardColor = const Color(0xFF172033);
   final Color background = const Color(0xFF0B1120);
+  final Color cardColor = const Color(0xFF172033);
+  final Color muted = const Color(0xFF94A3B8);
 
   @override
   void dispose() {
@@ -21,73 +22,195 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
-  // Reusable card container
-  Widget buildCard(List<Widget> children) {
+  // Battery status color
+  Color get batteryColor {
+    if (controller.batteryPercentage <= 20) {
+      return Colors.redAccent;
+    } else if (controller.batteryPercentage <= 50) {
+      return Colors.orangeAccent;
+    }
+
+    return Colors.greenAccent;
+  }
+
+  // Simulation status
+  String get simulationStatus {
+    if (controller.isFinished) {
+      return 'FINISHED';
+    } else if (controller.isRunning) {
+      return 'RUNNING';
+    } else if (controller.elapsedMinutes > 0) {
+      return 'PAUSED';
+    }
+
+    return 'READY';
+  }
+
+  // Reusable card design
+  Widget panel(List<Widget> children) {
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(20),
+        gradient: LinearGradient(
+          colors: [
+            const Color(0xFF1B2940),
+            cardColor,
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: const Color(0xFF334155),
+        ),
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: children,
       ),
     );
   }
 
+  // Page introduction
+  Widget buildHeader() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'BLACKOUT SIMULATOR',
+          style: TextStyle(
+            color: gold,
+            fontSize: 12,
+            letterSpacing: 3,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+
+        const SizedBox(height: 8),
+
+        const Text(
+          'Survive the darkness.',
+          style: TextStyle(
+            fontSize: 28,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+
+        const SizedBox(height: 5),
+
+        Text(
+          'Manage your energy and survive 8 hours.',
+          style: TextStyle(color: muted),
+        ),
+      ],
+    );
+  }
+
   // Battery dashboard
   Widget buildBatteryCard() {
-    final bool lowBattery = controller.batteryPercentage <= 20;
-
-    final Color batteryColor =
-    lowBattery ? Colors.redAccent : gold;
-
-    return buildCard([
-      const Text('BATTERY REMAINING'),
-
-      const SizedBox(height: 12),
-
+    return panel([
       Text(
-        '${controller.batteryPercentage.toStringAsFixed(0)}%',
+        'BATTERY REMAINING',
         style: TextStyle(
-          fontSize: 48,
-          color: batteryColor,
-          fontWeight: FontWeight.bold,
+          color: muted,
+          fontSize: 12,
+          letterSpacing: 2,
         ),
       ),
 
-      LinearProgressIndicator(
-        value: controller.batteryPercentage / 100,
-        color: batteryColor,
-        minHeight: 10,
+      const SizedBox(height: 22),
+
+      Row(
+        children: [
+          SizedBox(
+            width: 105,
+            height: 105,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                SizedBox(
+                  width: 105,
+                  height: 105,
+                  child: CircularProgressIndicator(
+                    value: controller.batteryPercentage / 100,
+                    strokeWidth: 9,
+                    color: batteryColor,
+                    backgroundColor: const Color(0xFF334155),
+                  ),
+                ),
+
+                Text(
+                  '${controller.batteryPercentage.toStringAsFixed(0)}%',
+                  style: TextStyle(
+                    color: batteryColor,
+                    fontSize: 28,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(width: 22),
+
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Stored energy',
+                  style: TextStyle(color: muted),
+                ),
+
+                Text(
+                  '${controller.batteryWh.toStringAsFixed(0)} Wh',
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+
+                const SizedBox(height: 12),
+
+                Text(
+                  'Power consumption',
+                  style: TextStyle(color: muted),
+                ),
+
+                Text(
+                  '${controller.totalWatts.toStringAsFixed(0)} W',
+                  style: TextStyle(
+                    color: gold,
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
 
-      const SizedBox(height: 20),
+      const SizedBox(height: 22),
 
-      Text(
-        '${controller.batteryWh.toStringAsFixed(0)} Wh remaining',
-      ),
-
-      Text(
-        '${controller.totalWatts.toStringAsFixed(0)} W consumption',
-      ),
-
-      const SizedBox(height: 12),
+      const Divider(),
 
       Text(
         controller.remainingHours.isInfinite
             ? 'Estimated battery life: No power usage'
             : 'Estimated battery life: '
             '${controller.remainingHours.toStringAsFixed(1)} hours',
-        textAlign: TextAlign.center,
         style: TextStyle(color: gold),
+        textAlign: TextAlign.center,
       ),
 
-      if (lowBattery && !controller.isFinished) ...[
-        const SizedBox(height: 15),
+      if (controller.batteryPercentage <= 20 &&
+          !controller.isFinished) ...[
+        const SizedBox(height: 12),
 
         const Text(
-          'WARNING: Low Battery!',
+          'WARNING: Battery critically low!',
+          textAlign: TextAlign.center,
           style: TextStyle(
             color: Colors.redAccent,
             fontWeight: FontWeight.bold,
@@ -97,20 +220,51 @@ class _HomeScreenState extends State<HomeScreen> {
     ]);
   }
 
-  // Simulation timer and control buttons
+  // Simulation timer and controls
   Widget buildSimulationCard() {
-    return buildCard([
-      const Text('SURVIVAL TIME'),
+    return panel([
+      Row(
+        children: [
+          const Expanded(
+            child: Text(
+              'SURVIVAL TIME',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
 
-      const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 10,
+              vertical: 6,
+            ),
+            decoration: BoxDecoration(
+              border: Border.all(color: gold),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(
+              simulationStatus,
+              style: TextStyle(
+                color: gold,
+                fontSize: 10,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+
+      const SizedBox(height: 20),
 
       Text(
         '${controller.elapsedMinutes ~/ 60}h '
             '${controller.elapsedMinutes % 60}m / 8h',
+        textAlign: TextAlign.center,
         style: TextStyle(
-          fontSize: 28,
-          fontWeight: FontWeight.bold,
           color: gold,
+          fontSize: 32,
+          fontWeight: FontWeight.bold,
         ),
       ),
 
@@ -120,39 +274,47 @@ class _HomeScreenState extends State<HomeScreen> {
         value: controller.elapsedMinutes / 480,
         color: gold,
         minHeight: 8,
+        backgroundColor: const Color(0xFF334155),
       ),
 
       const SizedBox(height: 20),
 
-      Wrap(
-        alignment: WrapAlignment.center,
-        spacing: 10,
-        runSpacing: 10,
+      Row(
         children: [
-          FilledButton.icon(
-            style: FilledButton.styleFrom(
-              backgroundColor: gold,
-              foregroundColor: Colors.black,
-            ),
-            onPressed: controller.isFinished
-                ? null
-                : controller.isRunning
-                ? controller.pauseSimulation
-                : controller.startSimulation,
-            icon: Icon(
-              controller.isRunning
-                  ? Icons.pause
-                  : Icons.play_arrow,
-            ),
-            label: Text(
-              controller.isRunning ? 'Pause' : 'Start',
+          Expanded(
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: gold,
+                foregroundColor: Colors.black,
+              ),
+              onPressed: controller.isFinished
+                  ? null
+                  : controller.isRunning
+                  ? controller.pauseSimulation
+                  : controller.startSimulation,
+              icon: Icon(
+                controller.isRunning
+                    ? Icons.pause
+                    : Icons.play_arrow,
+              ),
+              label: Text(
+                controller.isRunning
+                    ? 'Pause'
+                    : controller.elapsedMinutes > 0
+                    ? 'Resume'
+                    : 'Start',
+              ),
             ),
           ),
 
-          OutlinedButton.icon(
-            onPressed: controller.resetSimulation,
-            icon: const Icon(Icons.refresh),
-            label: const Text('Reset'),
+          const SizedBox(width: 10),
+
+          Expanded(
+            child: OutlinedButton.icon(
+              onPressed: controller.resetSimulation,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Reset'),
+            ),
           ),
         ],
       ),
@@ -161,30 +323,36 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // Emergency mode
   Widget buildEmergencyCard() {
-    return buildCard([
-      const Icon(
-        Icons.warning_amber_rounded,
-        color: Colors.orangeAccent,
-        size: 35,
+    return panel([
+      const Row(
+        children: [
+          Icon(
+            Icons.warning_amber_rounded,
+            color: Colors.orangeAccent,
+            size: 30,
+          ),
+
+          SizedBox(width: 12),
+
+          Expanded(
+            child: Text(
+              'EMERGENCY MODE',
+              style: TextStyle(
+                fontSize: 18,
+                color: Colors.orangeAccent,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
       ),
 
       const SizedBox(height: 10),
 
-      const Text(
-        'EMERGENCY MODE',
-        style: TextStyle(
-          color: Colors.orangeAccent,
-          fontSize: 20,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-
-      const SizedBox(height: 10),
-
-      const Text(
-        'Keep only essential appliances running: '
-            'Lights, Wi-Fi and Refrigerator.',
-        textAlign: TextAlign.center,
+      Text(
+        'Keep essential appliances running and '
+            'disable unnecessary devices.',
+        style: TextStyle(color: muted),
       ),
 
       const SizedBox(height: 15),
@@ -208,27 +376,104 @@ class _HomeScreenState extends State<HomeScreen> {
     ]);
   }
 
-  // Winning or losing message
+  // Individual appliance icons
+  IconData applianceIcon(String name) {
+    switch (name) {
+      case 'Lights':
+        return Icons.lightbulb_outline;
+
+      case 'Wi-Fi':
+        return Icons.wifi;
+
+      case 'Fan':
+        return Icons.air;
+
+      case 'Laptop':
+        return Icons.laptop;
+
+      case 'TV':
+        return Icons.tv;
+
+      case 'Refrigerator':
+        return Icons.kitchen;
+
+      default:
+        return Icons.power;
+    }
+  }
+
+  // Apartment room cards
+  Widget buildRoom(String room, IconData icon) {
+    return panel([
+      Row(
+        children: [
+          Icon(icon, color: gold),
+
+          const SizedBox(width: 12),
+
+          Expanded(
+            child: Text(
+              room,
+              style: TextStyle(
+                color: gold,
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+
+      const Divider(),
+
+      for (int i = 0; i < controller.appliances.length; i++)
+        if (controller.appliances[i].room == room)
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            secondary: Icon(
+              applianceIcon(controller.appliances[i].name),
+              color: controller.appliances[i].isOn
+                  ? gold
+                  : muted,
+            ),
+            title: Text(controller.appliances[i].name),
+            subtitle: Text(
+              '${controller.appliances[i].watts.toStringAsFixed(0)} W'
+                  ' • ${controller.appliances[i].isOn ? "ON" : "OFF"}',
+            ),
+            value: controller.appliances[i].isOn,
+            activeThumbColor: gold,
+            onChanged: controller.isFinished
+                ? null
+                : (value) {
+              controller.toggleAppliance(i);
+            },
+          ),
+    ]);
+  }
+
+  // Victory or game-over card
   Widget buildResultCard() {
     final bool won = controller.isWon;
 
     final Color resultColor =
     won ? Colors.greenAccent : Colors.redAccent;
 
-    return buildCard([
+    return panel([
       Icon(
         won ? Icons.emoji_events : Icons.battery_alert,
         color: resultColor,
-        size: 60,
+        size: 65,
       ),
 
       const SizedBox(height: 15),
 
       Text(
         won ? 'YOU SURVIVED!' : 'GAME OVER',
+        textAlign: TextAlign.center,
         style: TextStyle(
           color: resultColor,
-          fontSize: 26,
+          fontSize: 28,
           fontWeight: FontWeight.bold,
         ),
       ),
@@ -237,12 +482,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
       Text(
         won
-            ? 'Congratulations! You survived the 8-hour blackout.'
-            : 'Your battery ran out before the blackout ended.',
+            ? 'You successfully survived the 8-hour blackout.'
+            : 'Your battery ran out. Try managing your energy wisely.',
         textAlign: TextAlign.center,
       ),
 
-      const SizedBox(height: 15),
+      const SizedBox(height: 18),
 
       FilledButton.icon(
         onPressed: controller.resetSimulation,
@@ -252,61 +497,32 @@ class _HomeScreenState extends State<HomeScreen> {
     ]);
   }
 
-  // Rooms and appliance switches
-  Widget buildRoom(String room, IconData icon) {
-    return Card(
-      color: cardColor,
-      margin: const EdgeInsets.only(bottom: 15),
-      child: Column(
-        children: [
-          ListTile(
-            leading: Icon(icon, color: gold),
-            title: Text(
-              room,
-              style: TextStyle(
-                color: gold,
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-
-          const Divider(),
-
-          for (int i = 0; i < controller.appliances.length; i++)
-            if (controller.appliances[i].room == room)
-              SwitchListTile(
-                title: Text(controller.appliances[i].name),
-                subtitle: Text(
-                  '${controller.appliances[i].watts.toStringAsFixed(0)} W',
-                ),
-                value: controller.appliances[i].isOn,
-                activeThumbColor: gold,
-                onChanged: controller.isFinished
-                    ? null
-                    : (value) {
-                  controller.toggleAppliance(i);
-                },
-              ),
-        ],
-      ),
-    );
-  }
-
-  // Main application screen
+  // Main screen
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: background,
+
       appBar: AppBar(
         backgroundColor: background,
         centerTitle: true,
-        title: Text(
-          'LAST LIGHT',
-          style: TextStyle(
-            color: gold,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 4,
-          ),
+
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.bolt, color: gold),
+
+            const SizedBox(width: 8),
+
+            Text(
+              'LAST LIGHT',
+              style: TextStyle(
+                color: gold,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 4,
+              ),
+            ),
+          ],
         ),
       ),
 
@@ -314,24 +530,11 @@ class _HomeScreenState extends State<HomeScreen> {
         listenable: controller,
         builder: (context, child) {
           return ListView(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(18),
             children: [
-              Icon(
-                Icons.bolt,
-                size: 70,
-                color: gold,
-              ),
+              buildHeader(),
 
-              const Text(
-                'The 8-Hour Survival Challenge',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-
-              const SizedBox(height: 25),
+              const SizedBox(height: 22),
 
               if (controller.isFinished) ...[
                 buildResultCard(),
@@ -340,11 +543,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
               buildBatteryCard(),
 
-              const SizedBox(height: 20),
+              const SizedBox(height: 15),
 
               buildSimulationCard(),
 
-              const SizedBox(height: 20),
+              const SizedBox(height: 15),
 
               buildEmergencyCard(),
 
@@ -355,15 +558,43 @@ class _HomeScreenState extends State<HomeScreen> {
                 style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
+                  letterSpacing: 1,
                 ),
+              ),
+
+              const SizedBox(height: 5),
+
+              Text(
+                'Control your appliances wisely.',
+                style: TextStyle(color: muted),
               ),
 
               const SizedBox(height: 15),
 
               buildRoom('Living Room', Icons.weekend),
+
+              const SizedBox(height: 12),
+
               buildRoom('Bedroom', Icons.bed),
+
+              const SizedBox(height: 12),
+
               buildRoom('Kitchen', Icons.kitchen),
+
+              const SizedBox(height: 12),
+
               buildRoom('Study', Icons.computer),
+
+              const SizedBox(height: 20),
+
+              Text(
+                'LAST LIGHT • Energy Survival Simulator',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: muted,
+                  fontSize: 11,
+                ),
+              ),
             ],
           );
         },
