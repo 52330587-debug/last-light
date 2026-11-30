@@ -9,8 +9,10 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-
   final controller = LastLightController();
+
+  final Color gold = const Color(0xFFFFC857);
+  final Color cardColor = const Color(0xFF172033);
 
   @override
   void dispose() {
@@ -18,20 +20,59 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
+  Widget buildRoom(String room, IconData icon) {
+    return Card(
+      color: cardColor,
+      margin: const EdgeInsets.only(bottom: 15),
+      child: Column(
+        children: [
+          ListTile(
+            leading: Icon(icon, color: gold),
+            title: Text(
+              room,
+              style: TextStyle(
+                color: gold,
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+          const Divider(),
+
+          for (int i = 0; i < controller.appliances.length; i++)
+            if (controller.appliances[i].room == room)
+              SwitchListTile(
+                title: Text(controller.appliances[i].name),
+                subtitle: Text(
+                  '${controller.appliances[i].watts.toStringAsFixed(0)} W',
+                ),
+                value: controller.appliances[i].isOn,
+                activeThumbColor: gold,
+                onChanged: controller.isFinished
+                    ? null
+                    : (value) {
+                  controller.toggleAppliance(i);
+                },
+              ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: const Color(0xFF0B1120),
-        title: const Text(
+        centerTitle: true,
+        title: Text(
           'LAST LIGHT',
           style: TextStyle(
-            color: Color(0xFFFFC857),
+            color: gold,
             fontWeight: FontWeight.bold,
             letterSpacing: 4,
           ),
         ),
-        centerTitle: true,
       ),
       body: ListenableBuilder(
         listenable: controller,
@@ -39,10 +80,10 @@ class _HomeScreenState extends State<HomeScreen> {
           return ListView(
             padding: const EdgeInsets.all(20),
             children: [
-              const Icon(
+              Icon(
                 Icons.bolt,
                 size: 70,
-                color: Color(0xFFFFC857),
+                color: gold,
               ),
 
               const Text(
@@ -59,7 +100,7 @@ class _HomeScreenState extends State<HomeScreen> {
               Container(
                 padding: const EdgeInsets.all(24),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF172033),
+                  color: cardColor,
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Column(
@@ -70,16 +111,16 @@ class _HomeScreenState extends State<HomeScreen> {
 
                     Text(
                       '${controller.batteryPercentage.toStringAsFixed(0)}%',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 48,
-                        color: Color(0xFFFFC857),
+                        color: gold,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
 
                     LinearProgressIndicator(
                       value: controller.batteryPercentage / 100,
-                      color: const Color(0xFFFFC857),
+                      color: gold,
                       minHeight: 10,
                     ),
 
@@ -95,6 +136,23 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
               ),
+
+              const SizedBox(height: 25),
+
+              const Text(
+                'YOUR APARTMENT',
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+
+              const SizedBox(height: 15),
+
+              buildRoom('Living Room', Icons.weekend),
+              buildRoom('Bedroom', Icons.bed),
+              buildRoom('Kitchen', Icons.kitchen),
+              buildRoom('Study', Icons.computer),
             ],
           );
         },
